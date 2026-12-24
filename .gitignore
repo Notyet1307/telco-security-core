@@ -9,3 +9,9 @@ data/
 *.bundle
 imports/
 coverage/
+
+# Orca and pstack runtime output
+/.cindy-worktrees/
+/.claude/worktrees/
+/.agents/skills/pstack-*
+/.audit/
