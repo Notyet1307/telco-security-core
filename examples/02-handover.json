@@ -1,0 +1,7 @@
+{
+  "scope": "local-synthetic",
+  "duty": [
+    {"id":"D-3","serviceId":"网上营业厅","teamId":"渠道一班","validFrom":"2027-01-10T00:00:00+08:00","validTo":"2027-01-10T02:10:00+08:00","recordedAt":"2027-01-10T02:12:00+08:00","source":"roster/D-3","supersedes":"D-1"},
+    {"id":"D-4","serviceId":"网上营业厅","teamId":"渠道二班","validFrom":"2027-01-10T02:10:00+08:00","validTo":"2027-01-10T08:00:00+08:00","recordedAt":"2027-01-10T02:12:00+08:00","source":"roster/D-4"}
+  ]
+}

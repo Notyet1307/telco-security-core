@@ -1,0 +1,17 @@
+{
+  "scope": "local-synthetic",
+  "events": [
+    {"id":"E-017","hostId":"H-7","occurredAt":"2027-01-10T02:03:00+08:00","source":"soc/E-017"},
+    {"id":"E-018","hostId":"H-8","occurredAt":"2027-01-10T02:04:00+08:00","source":"soc/E-018"},
+    {"id":"E-019","hostId":"H-9","occurredAt":"2027-01-10T02:05:00+08:00","source":"soc/E-019"}
+  ],
+  "ownership": [
+    {"id":"A-7","hostId":"H-7","serviceId":"网上营业厅","validFrom":"2027-01-01T00:00:00+08:00","validTo":null,"recordedAt":"2027-01-01T00:00:00+08:00","source":"assets/A-7"},
+    {"id":"A-8","hostId":"H-8","serviceId":"充值中心","validFrom":"2027-01-01T00:00:00+08:00","validTo":null,"recordedAt":"2027-01-01T00:00:00+08:00","source":"assets/A-8"},
+    {"id":"A-9","hostId":"H-9","serviceId":"网上营业厅","validFrom":"2027-01-01T00:00:00+08:00","validTo":null,"recordedAt":"2027-01-01T00:00:00+08:00","source":"assets/A-9"}
+  ],
+  "duty": [
+    {"id":"D-1","serviceId":"网上营业厅","teamId":"渠道一班","validFrom":"2027-01-10T00:00:00+08:00","validTo":"2027-01-10T08:00:00+08:00","recordedAt":"2027-01-09T18:00:00+08:00","source":"roster/D-1"},
+    {"id":"D-2","serviceId":"充值中心","teamId":"计费一班","validFrom":"2027-01-10T00:00:00+08:00","validTo":"2027-01-10T08:00:00+08:00","recordedAt":"2027-01-09T18:00:00+08:00","source":"roster/D-2"}
+  ]
+}
