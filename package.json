@@ -9,6 +9,7 @@
   "scripts": {
     "ingest": "node src/ingest.ts",
     "test": "node --test test/*.test.ts",
-    "lookup": "node src/query.ts"
+    "lookup": "node src/query.ts",
+    "start": "node src/main.ts"
   }
 }
