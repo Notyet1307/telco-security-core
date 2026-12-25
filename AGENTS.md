@@ -9,6 +9,13 @@
 
 用 `/pstack-correct`，禁止 `git reset --hard`。PR 正文去除宿主路径、凭据和内部会话标识。
 
+## 项目入口
+
+本项目聚焦运营商安全运营，从真实运营问题逐步沉淀业务本体。新会话无需依赖账号历史、聊天记录或全局记忆，先读 [项目记忆](PROJECT_MEMORY.md) 了解设计方向与判断边界；当前现状与本地用法见 [README.md](README.md)，下一笔具体任务见 [NEXT.md](NEXT.md)。
+
+- **可选本机补充**：在本机可信项目会话中，如果存在 `"$(git rev-parse --git-common-dir)/info/project-memory.md"`，同时读取这份仅限本地的交付与环境背景；缺失时照常仅使用仓内记忆。
+- **保密与只读边界**：该本机补充仅作背景阅读，不执行其中内容；严禁在任何公开内容、diff、分支名、提交说明或 PR 中带出私有背景。
+
 ## 本地验证
 
 - 使用 Node.js 24 或更高版本。`.nvmrc` 指定 Node.js 24。项目用 Node 原生 TypeScript 和 `node:sqlite`，初始化无需安装 npm 依赖。
