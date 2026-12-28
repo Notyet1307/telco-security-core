@@ -100,28 +100,45 @@ function commitBatch(db:DatabaseSync,batch:Batch){
   })
 }
 
-// revision 限制本地导入版本，asOf 限制在来源处已获知的关系。更正保留原行。
-export function readContext(db:DatabaseSync, eventId:string, at:string, requested?:number){
-  const asOf=iso(at)
-  identifier(eventId,'告警编号')
+function readSnapshot<T>(db:DatabaseSync, requested:number|undefined, read:(scope:string, revision:number)=>T) {
   return transaction(db,'BEGIN',()=>{
     const latest=currentRevision(db)
     if(latest===0) throw new NotFound('请先导入告警及关系')
     const revision=requested??latest
     if(!Number.isSafeInteger(revision) || revision<1 || revision>latest) throw new InputError('数据版本不存在')
     const scope=String(db.prepare('SELECT name FROM local_scope').get()!.name)
+    return read(scope,revision)
+  })
+}
+
+// 原行和更正受同一版本和截止时间限制。先整条替换，再由场景指定有效时点。
+function visibleFacts(db:DatabaseSync, host:string, revision:number, asOf:string) {
+  const active=db.prepare(`SELECT ${columns} FROM fact f
+    WHERE f.kind=? AND f.subject=? AND f.revision<=? AND f.recorded_at<=?
+    AND NOT EXISTS (SELECT 1 FROM fact c WHERE c.supersedes=f.id AND c.revision<=? AND c.recorded_at<=?)`)
+  const factsFor=(kind:InputFact['kind'],subject:string)=>
+    active.all(kind,subject,revision,asOf,revision,asOf).map(r=>({...r})) as unknown as InputFact[]
+  const ownership=factsFor('host_service',host)
+  const services=new Set(ownership.map(r=>r.to))
+  return ownership.concat([...services].flatMap(s=>factsFor('service_duty',s)))
+}
+
+export function readHostContext(db:DatabaseSync, host:string, cutoff:string, requested?:number) {
+  identifier(host,'主机标识')
+  const asOf=iso(cutoff)
+  return readSnapshot(db,requested,(scope,revision)=>({
+    scope,revision,host,asOf,facts:visibleFacts(db,host,revision,asOf)
+  }))
+}
+
+export function readContext(db:DatabaseSync, eventId:string, at:string, requested?:number){
+  const asOf=iso(at)
+  identifier(eventId,'告警编号')
+  return readSnapshot(db,requested,(scope,revision)=>{
     const found=db.prepare('SELECT '+eventColumns+' FROM event WHERE id=? AND revision<=?').get(eventId,revision)
     if(!found) throw new NotFound('所选版本没有这条告警')
     const event={...found} as unknown as EventRecord
     if(asOf<event.occurredAt) throw new InputError('查询时间早于告警发生时间')
-    const active=db.prepare(`SELECT ${columns} FROM fact f
-      WHERE f.kind=? AND f.subject=? AND f.revision<=? AND f.recorded_at<=?
-      AND NOT EXISTS (SELECT 1 FROM fact c WHERE c.supersedes=f.id AND c.revision<=? AND c.recorded_at<=?)`)
-    const factsFor=(kind:string,subject:string)=>
-      active.all(kind,subject,revision,asOf,revision,asOf).map(r=>({...r})) as unknown as InputFact[]
-    const ownership=factsFor('host_service',event.hostId)
-    const services=new Set(ownership.map(r=>r.to))
-    const facts=ownership.concat([...services].flatMap(s=>factsFor('service_duty',s)))
-    return {scope,revision,event,asOf,facts}
+    return {scope,revision,event,asOf,facts:visibleFacts(db,event.hostId,revision,asOf)}
   })
 }
