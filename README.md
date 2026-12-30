@@ -17,7 +17,7 @@
 
 ## 在本地使用
 
-Node.js 24，使用内置 SQLite，无第三方运行依赖。解压后在仓库根目录执行。首次运行可以用自带的合成数据，客户资料请用独立文件。
+Node.js 24，使用内置 SQLite。先在仓库根目录运行 `npm ci --ignore-scripts --no-audit --no-fund` 安装锁定依赖。以下演示仅用于普通合成库。
 
 ```sh
 npm run ingest -- examples/01-night.json
