@@ -23,7 +23,7 @@ export function openStore(file: string, readOnly = false) {
       if (db.prepare('SELECT 1 FROM sqlite_schema LIMIT 1').get())
         throw new InputError('不能在已有其他对象的库中初始化，请指定独立文件')
       db.exec(readFileSync(new URL('../migrations/001.sql', import.meta.url),'utf8'))
-    } else if (app !== 0x54534331 || version !== 1) throw new InputError('数据库结构版本不兼容')
+    } else if (app !== 0x54534331 || (version !== 1 && version !== 2)) throw new InputError('数据库结构版本不兼容')
     if (!readOnly) db.exec('COMMIT')
     return db
   } catch (e) { db.close(); throw e }
@@ -33,10 +33,10 @@ export function currentRevision(db:DatabaseSync): number {
   return Number(db.prepare('SELECT coalesce(max(id),0) AS rev FROM revision').get()!.rev)
 }
 
-function transaction<T>(db:DatabaseSync, mode:'BEGIN'|'BEGIN IMMEDIATE', fn:()=>T):T {
+export function transaction<T>(db:DatabaseSync, mode:'BEGIN'|'BEGIN IMMEDIATE', fn:()=>T):T {
   db.exec(mode)
   try { const result=fn(); db.exec('COMMIT'); return result }
-  catch(e) {db.exec('ROLLBACK'); throw e}
+  catch(e) { if (db.isTransaction) db.exec('ROLLBACK'); throw e }
 }
 
 function unique<T extends {id:string}>(rows:T[], label:string):T[] {
@@ -61,7 +61,25 @@ export function importFile(file:string,raw:unknown){
 }
 
 function commitBatch(db:DatabaseSync,batch:Batch){
-  return transaction(db,'BEGIN IMMEDIATE',()=>{
+  const result = transaction(db,'BEGIN IMMEDIATE',()=>{
+    if (isProtected(db)) {
+      db.prepare(`INSERT INTO audit(at,actor,operation,job,decision,reason,checks)
+        VALUES(?,'legacy','ingest','','deny','受保护库拒绝旧导入入口','[]')`).run(new Date().toISOString())
+      return null
+    }
+    return appendInTransaction(db,batch)
+  })
+  if (!result) throw new InputError('受保护库拒绝旧导入入口')
+  return result
+}
+
+export function isProtected(db: DatabaseSync) {
+  return db.prepare('PRAGMA main.user_version').get()!.user_version === 2
+}
+
+export function appendInTransaction(db: DatabaseSync, batch: Batch) {
+    if (!db.isTransaction || (isProtected(db) && !db.prepare('SELECT 1 FROM release').get()))
+      throw new InputError('缺少受信任发布事务')
     const owner=db.prepare('SELECT name FROM local_scope').get()
     if(owner && owner.name!==batch.scope) throw new InputError('当前库已绑定其他客户域，请为每个域指定独立文件')
     const eventById=db.prepare('SELECT '+eventColumns+' FROM event WHERE id=?')
@@ -97,7 +115,6 @@ function commitBatch(db:DatabaseSync,batch:Batch){
     }
     return {scope:batch.scope,revision:currentRevision(db),addedEvents:events.length,addedFacts:facts.length,
       skipped:batch.events.length+batch.facts.length-events.length-facts.length}
-  })
 }
 
 function readSnapshot<T>(db:DatabaseSync, requested:number|undefined, read:(scope:string, revision:number)=>T) {
