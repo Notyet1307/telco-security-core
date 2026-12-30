@@ -1,0 +1,9 @@
+{
+  "notes":"RID 为域内唯一稳定编号，NEK 与 SOC 同号，ROLE 区分承载和代管，SKEY 是业务码，ORG 不作业务。ON/OFF 生效和截止，POST 为登记，UTC，增量，无更正。",
+  "sampleColumns":["ROLE","ON_UTC","OFF_UTC","POST_UTC"],
+  "rules":{
+    "delimiter":",","format":"YYYY-MM-DD HH:mm","zone":"Z","open":"OPEN",
+    "hosts":"same","services":{"SV-21":"网厅","SV-35":"充值"},
+    "relations":{"RUN":"direct","CUST":"exclude"},"changes":"incremental","corrections":"none"
+  }
+}

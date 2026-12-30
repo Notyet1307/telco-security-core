@@ -1,0 +1,9 @@
+{
+  "notes":"流水号为域内稳定唯一记录号，资源条码与 SOC 同号，挂接对象是被挂接的业务码或待核部门，挂接类区分直接承载和调用，维护条线非排班。起租生效、退租结束、落账为首次登记。北京时间，增量，无更正。",
+  "sampleColumns":["挂接类","起租","退租","落账"],
+  "rules":{
+    "delimiter":",","format":"YYYY/MM/DD HH:mm","zone":"+08:00","open":"",
+    "hosts":"same","services":{"YYT-04":"网厅","CZ-02":"充值","JF-09":"计费"},
+    "relations":{"Z":"direct","Y":"exclude"},"changes":"incremental","corrections":"none"
+  }
+}
