@@ -60,6 +60,16 @@ test('A04 A05 无法修订保留原因；缺关系资料不得从模型猜测', 
   deny(()=>run('adapter','preview'),/未通过/)
 })
 
+test('A07 获准样例列消失时在推理前停止，结构错误也留痕', t => {
+  const {dir,register,deny,run} = pilot(t)
+  const file = join(dir,'drift.csv')
+  writeFileSync(file,readFileSync(examples('a.csv'),'utf8').replace('起租','租期开始'))
+  register('a',file)
+  let calls = 0
+  deny(()=>run('adapter','draft',{},()=>{ calls++; return reply(map) }),/结构已变/)
+  assert.equal(calls,0)
+})
+
 test('A07 复用时比较完整表头和口径，未知枚举隔离，零有效不生成预览', t => {
   const {dir,register,prepare,run,deny} = pilot(t)
   prepare()

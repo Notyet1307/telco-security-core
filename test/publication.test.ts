@@ -33,6 +33,7 @@ test('B04 B05 B07 C12 甲按截止预览，显式批准有效子集，回执与�
   deny(()=>sign(ticket,'a',false),/子集/)
   const approval = sign(ticket)
   const receipt = run('publisher','publish',{approval})
+  deny(()=>run('adapter','preview'),/已提交/)
   const trace = run('reviewer','trace')
   assert.deepEqual(trace.receipt,receipt)
   assert.equal(trace.approval.consumed,receipt.at)

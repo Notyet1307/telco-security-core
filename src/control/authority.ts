@@ -1,12 +1,12 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { readFileSync, realpathSync } from 'node:fs'
 import type { DatabaseSync } from 'node:sqlite'
-const cedar = await import('@cedar-policy/cedar-wasm/nodejs').then(module => module.default).catch(() => null)
 import { identifier } from '../adapter.ts'
 import { isProtected, transaction } from '../store.ts'
 import { InputError } from '../types.ts'
 import { check, exact, type Guide } from './mapping.ts'
 
+const cedar = await import('@cedar-policy/cedar-wasm/nodejs').then(module => module.default).catch(() => null)
 const read = 'ReadSourceSample', create = 'CreateCandidate', approve = 'ApproveCandidate', publish = 'PublishFacts'
 type Action = typeof read | typeof create | typeof approve | typeof publish
 const grants = { adapter: [read, create], business: [read, create], reviewer: [read, approve], publisher: [publish] }
@@ -113,6 +113,7 @@ export function authorized<T>(db: DatabaseSync, token: string, op: string, id: s
         check(answer.type === 'success', `${label} Cedar 策略或引擎错误`)
         const { decision, diagnostics } = answer.response
         check(Array.isArray(diagnostics.errors) && !diagnostics.errors.length, `${label} Cedar 诊断含错误`)
+        check(Array.isArray(diagnostics.reason) && (decision !== 'allow' || diagnostics.reason.length), `${label} Cedar 无决定依据`)
         decisions.push(`${label}:${decision}:${diagnostics.reason.join(',')}`)
         check(decision === 'allow' && granted && scope === subject.scope && source === subject.source && task === subject.task,
           `${label} Cedar 拒绝`)
@@ -121,7 +122,7 @@ export function authorized<T>(db: DatabaseSync, token: string, op: string, id: s
       }
       const result = run({ realm:{scope,source,task}, actor, job, require, policyVersion:p.policy_version, decisions })
       check(decisions.length && !(result instanceof Promise), '未执行同步授权')
-      audit('allow','授权且业务检查通过')
+      audit('allow','已授权并完成该操作')
       return result
     })
   } catch (e) {

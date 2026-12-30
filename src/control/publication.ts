@@ -52,6 +52,7 @@ function simulate(db: DatabaseSync, d: ReturnType<typeof candidate>, queries: Qu
 export function preview(db: DatabaseSync, a: Access) {
   a.require('ReadSourceSample')
   a.require('CreateCandidate')
+  check(!db.prepare('SELECT 1 FROM receipt WHERE job=?').get(a.job.id), '该批已提交')
   const d = candidate(db,a)
   check(d.creator === a.actor.id, '仅创建者申请试算')
   const comparison = simulate(db,d,JSON.parse(a.job.checks).queries)
@@ -69,6 +70,7 @@ function snapshot(db: DatabaseSync, a: Access, ticket: string) {
   check(row && digest(String(row.content)) === ticket, '预览内容已变')
   const view = JSON.parse(String(row.content)) as {candidate:ReturnType<typeof candidate>, comparison:ReturnType<typeof simulate>}
   check(isDeepStrictEqual(view.candidate,candidate(db,a)), '候选或映射内容已变')
+  check(isDeepStrictEqual(view.comparison.queries,JSON.parse(a.job.checks).queries), '对照查询已变')
   check(view.comparison.baseRevision === currentRevision(db), '基线已变，请重新预览和审批')
   return view
 }

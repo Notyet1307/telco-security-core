@@ -53,23 +53,25 @@ export function draft(db: DatabaseSync, token: string, req: DraftRequest, model?
       start.actor === a.actor.id && isDeepStrictEqual(a.realm,start.realm), '起草期间资料或身份已变，请重试')
   }
   const feedback = start.old?.failure ?? null
-  let bytes: Buffer, input: ReturnType<typeof table>
+  let bytes: Buffer, input: ReturnType<typeof table>, fields: ReturnType<typeof profile>
+  let modelInput: string | null = null
   try {
     bytes = readFileSync(start.job.file)
     input = table(bytes, guide.rules.delimiter)
-  } catch {
+    fields = profile(input,guide.sampleColumns)
+    if (op === 'draft') modelInput = prompt(input,guide,feedback)
+  } catch (e) {
     return authorized(db, token, op, job, a => {
       validate(a)
+      if (e instanceof InputError) throw e
       throw new InputError('无法读取 UTF-8 CSV 或表格结构错误，整批停止')
     })
   }
-  const fields = profile(input,guide.sampleColumns)
   let map = op === 'manual' ? req.map : start.reuse?.mapping.map ?? null
-  let modelInput: string | null = null, response: ReturnType<Model> | null = null
+  let response: ReturnType<Model> | null = null
   let failure: string | null = null, report: Draft['report'] = null
   const started = Date.now()
-  if (op === 'draft') {
-    modelInput = prompt(input,guide,feedback)
+  if (modelInput !== null) {
     authorized(db,token,'infer',job,a => {
       validate(a)
       check(model, '未启用模型通道')
@@ -91,7 +93,8 @@ export function draft(db: DatabaseSync, token: string, req: DraftRequest, model?
       check(report.counts.accepted, '无有效行，不能发布')
     } catch (e) { failure = e instanceof InputError ? e.message : '配置或独立预期无效' }
   }
-  const changes = Object.keys(map ?? {}).filter(key => !isDeepStrictEqual(
+  const keys = new Set([...Object.keys(start.old?.config.map ?? {}),...Object.keys(map ?? {})])
+  const changes = [...keys].filter(key => !isDeepStrictEqual(
     start.old?.config.map?.[key as keyof Mapping],map?.[key as keyof Mapping]))
   const content = { config, report, failure, reuse:start.reuse?.version ?? null, fileDigest:digest(bytes),
     fields, feedback, changes, modelInput, response, elapsedMs:Date.now()-started, basis:op === 'manual' ? req.basis : null }
