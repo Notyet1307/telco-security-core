@@ -28,6 +28,6 @@
 
 ## 本地验证
 
-- 使用 Node.js 24 或更高版本。`.nvmrc` 指定 Node.js 24。项目用 Node 原生 TypeScript 和 `node:sqlite`，初始化无需安装 npm 依赖。
+- 使用 Node.js 24 或更高版本。`.nvmrc` 指定 Node.js 24。项目用 Node 原生 TypeScript 和 `node:sqlite`，初始化运行 `npm ci --ignore-scripts --no-audit --no-fund`。
 - 在仓库根目录运行 `npm test`，执行 `node --test test/*.test.ts`。测试使用合成样例、临时 SQLite 数据库和回环地址。
 - 手动验收也只用合成样例与临时库，通过 `CORE_DB` 指定临时文件。客户数据、日志与本地配置留在 Git 之外。

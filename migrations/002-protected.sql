@@ -1,0 +1,47 @@
+-- 仅由可信管理入口显式启用；旧程序不识别版本 2，不能当普通库导入。
+PRAGMA user_version = 2;
+CREATE TABLE protection(
+  singleton INTEGER PRIMARY KEY CHECK(singleton=1), target TEXT NOT NULL,
+  scope TEXT NOT NULL, source TEXT NOT NULL, task TEXT NOT NULL,
+  policy_version TEXT NOT NULL, policies TEXT NOT NULL
+) STRICT;
+CREATE TABLE principal(
+  id TEXT PRIMARY KEY, credential TEXT UNIQUE NOT NULL, kind TEXT NOT NULL,
+  scope TEXT NOT NULL, source TEXT NOT NULL, task TEXT NOT NULL, actions TEXT NOT NULL
+) STRICT;
+CREATE TABLE job(
+  id TEXT PRIMARY KEY, file TEXT NOT NULL, guide TEXT NOT NULL, checks TEXT NOT NULL,
+  generation TEXT NOT NULL, draft INTEGER, preview TEXT, calls INTEGER NOT NULL DEFAULT 0
+) STRICT;
+CREATE TABLE draft(
+  id INTEGER PRIMARY KEY, job TEXT NOT NULL REFERENCES job, generation TEXT NOT NULL,
+  creator TEXT NOT NULL, created TEXT NOT NULL, content TEXT NOT NULL
+) STRICT;
+CREATE TABLE confirmation(
+  version INTEGER PRIMARY KEY REFERENCES draft, signer TEXT NOT NULL, confirmed TEXT NOT NULL,
+  basis TEXT NOT NULL, mapping TEXT NOT NULL
+) STRICT;
+CREATE TABLE preview(
+  ticket TEXT PRIMARY KEY, job TEXT NOT NULL REFERENCES job, content TEXT NOT NULL
+) STRICT;
+CREATE TABLE approval(
+  id INTEGER PRIMARY KEY, ticket TEXT UNIQUE NOT NULL REFERENCES preview, reviewer TEXT NOT NULL,
+  basis TEXT NOT NULL, subset INTEGER NOT NULL, approved TEXT NOT NULL, expires TEXT NOT NULL,
+  revoked TEXT, consumed TEXT
+) STRICT;
+CREATE TABLE receipt(
+  approval INTEGER PRIMARY KEY REFERENCES approval, job TEXT UNIQUE NOT NULL REFERENCES job,
+  revision INTEGER NOT NULL REFERENCES revision, content TEXT NOT NULL
+) STRICT;
+CREATE TABLE audit(
+  id INTEGER PRIMARY KEY, at TEXT NOT NULL, actor TEXT NOT NULL, operation TEXT NOT NULL,
+  job TEXT NOT NULL, decision TEXT NOT NULL, reason TEXT NOT NULL, checks TEXT NOT NULL
+) STRICT;
+-- 只在提交事务内部短暂存在，其他连接永远看不到已提交的开门状态。
+CREATE TABLE release(approval INTEGER PRIMARY KEY REFERENCES approval) STRICT;
+CREATE TRIGGER guard_revision BEFORE INSERT ON revision WHEN NOT EXISTS(SELECT 1 FROM release)
+  BEGIN SELECT RAISE(ABORT,'受保护库拒绝直接写版本'); END;
+CREATE TRIGGER guard_fact BEFORE INSERT ON fact WHEN NOT EXISTS(SELECT 1 FROM release)
+  BEGIN SELECT RAISE(ABORT,'受保护库拒绝直接写关系'); END;
+CREATE TRIGGER guard_event BEFORE INSERT ON event WHEN NOT EXISTS(SELECT 1 FROM release)
+  BEGIN SELECT RAISE(ABORT,'受保护库拒绝直接写告警'); END;

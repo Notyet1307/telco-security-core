@@ -11,5 +11,9 @@
     "test": "node --test test/*.test.ts",
     "lookup": "node src/query.ts",
     "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "@cedar-policy/cedar-wasm": "4.16.0",
+    "csv-parse": "7.0.3"
   }
 }
