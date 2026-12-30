@@ -15,6 +15,10 @@
 
 整机变更前，网运人员还要核对主机在拟变更时刻可能涉及的每项业务和当班班组。两个场景共用 [SQLite 读取](src/store.ts) 和[关系匹配](src/relations.ts)：先按版本和来源截止时刻处理更正，再按有效时点匹配，按目标归集证据。[告警交接](src/resolve.ts)遇到多业务就停止推荐；[变更清单](src/impact.ts)逐项列出，不要求有告警。
 
+## 台账适配与受控发布试点
+
+按[命令行手册](docs/controlled-publish.md)在独立临时库起草和确认 CSV 映射、隔离试算、独立审批并用 Cedar 控制发布。`node --test test/cli.test.ts` 可离线复跑两套合成台账。[真实模型试验](docs/model-trial.md)另列提问、失败、修订、耗时和隔离限制。普通库不会自动启用保护。
+
 ## 在本地使用
 
 Node.js 24，使用内置 SQLite。先在仓库根目录运行 `npm ci --ignore-scripts --no-audit --no-fund` 安装锁定依赖。以下演示仅用于普通合成库。
@@ -96,4 +100,4 @@ curl -G http://127.0.0.1:4320/v1/impact \
 
 历史提交按接入、判断、接口拆开，可在 Orca 中打开仓库沿提交阅读。开发回归使用 `npm test`。使用 Node 原生 TypeScript 去类型执行，未配置静态类型检查流程。
 
-[变更清单验收标准](NEXT.md)列出了时间、版本和两场景证据对照的反例。
+[台账适配与受控发布验收标准](NEXT.md)列出了业务判断、授权和提交一致性的反例。
