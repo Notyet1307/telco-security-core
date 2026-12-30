@@ -20,6 +20,15 @@ test('A01 B01 B02 逐行对账，合法业务的调用和未核实部门均不�
   assert.equal(result.batch.ownership[1].recordedAt, '2027-01-09T18:12:00.000Z')
 })
 
+test('带引号 CRLF 只占一个物理换行，保留单元格原值及后续源行', () => {
+  for (const inside of ['\r\n','\r','\n']) for (const between of ['\r\n','\r','\n']) {
+    const text = ['c1,c2',`1,"a${inside}b"`,'2,b','3,c'].join(between)
+    const { rows } = parse(text)
+    assert.equal(rows[0].cells.c2,`a${inside}b`)
+    assert.deepEqual(rows.map(r => r.line),[2,4,5])
+  }
+})
+
 test('B03 同条数错名单不符合独立预期', () => {
   const wrong = run(csv.replace('CZ-02,Z','CZ-02,Y').replace('JF-09,Y','JF-09,Z'))
   assert.equal(wrong.counts.accepted, 2)

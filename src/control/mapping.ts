@@ -29,15 +29,17 @@ export const formats = ['YYYY/MM/DD HH:mm', 'YYYY-MM-DD HH:mm', 'YYYY/MM/DD HH:m
 export function table(bytes: Uint8Array, delimiter: string) {
   check([',', ';', '\t', '|'].includes(delimiter), '需要确认分隔符')
   const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
-  const records: { record: string[], info: { lines: number } }[] = parse(text, {
-    delimiter, info: true, record_delimiter: ['\r\n', '\n', '\r'],
-  })
+  const records: string[][] = parse(text, { delimiter, record_delimiter: ['\r\n', '\n', '\r'] })
   check(records.length, '缺少表头')
-  const header = records[0].record.map(name => identifier(name, '表头'))
+  const header = records[0].map(name => identifier(name, '表头'))
   check(new Set(header).size === header.length, '表头重复，列有歧义')
-  const rows = records.slice(1).map(({ record }, i) => ({
-    line: records[i].info.lines + 1, cells: Object.fromEntries(header.map((k, j) => [k, record[j]])) as Record<string, string>,
-  }))
+  // 严格解析不跳行。每条记录占一行，另计引号内的物理换行；info.lines 会把其中的 CRLF 计两次。
+  let next = 2
+  const rows = records.slice(1).map(record => {
+    const line = next++
+    for (const cell of record) next += cell.match(/\r\n|\r|\n/g)?.length ?? 0
+    return { line, cells: Object.fromEntries(header.map((k, j) => [k, record[j]])) }
+  })
   return { header, rows }
 }
 export type Table = ReturnType<typeof table>
