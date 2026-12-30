@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { readFileSync, realpathSync } from 'node:fs'
 import type { DatabaseSync } from 'node:sqlite'
-import { isAuthorized } from '@cedar-policy/cedar-wasm/nodejs'
+const cedar = await import('@cedar-policy/cedar-wasm/nodejs').then(module => module.default).catch(() => null)
 import { identifier } from '../adapter.ts'
 import { isProtected, transaction } from '../store.ts'
 import { InputError } from '../types.ts'
@@ -73,7 +73,7 @@ function getActor(db: DatabaseSync, column: 'credential' | 'id', value: string) 
 
 export type Access = {
   realm: Realm, actor: Actor, job: Job, policyVersion: string, decisions: string[],
-  require: (action: Action, creator?: string, reviewer?: string) => void,
+  require: (action: Action, creator?: string, reviewer?: string, approvalId?: number) => void,
 }
 
 // 每次重新取得策略与主体，授权、业务状态和成功审计共享一把写锁。失败记录在回滚后落盘。
@@ -95,7 +95,7 @@ export function authorized<T>(db: DatabaseSync, token: string, op: string, id: s
       const job = db.prepare('SELECT * FROM job WHERE id=?').get(id) as Job
       check(job, '批次未登记')
       const { scope, source, task } = p
-      const require: Access['require'] = (action, creator, reviewer) => {
+      const require: Access['require'] = (action, creator, reviewer, approvalId) => {
         const subject = reviewer ? getActor(db,'id',reviewer) : actor
         for (const k of [p.policy_version,scope,source,task,subject.scope,subject.source,subject.task,subject.kind,subject.id])
           identifier(k, 'Cedar 授权上下文')
@@ -103,10 +103,11 @@ export function authorized<T>(db: DatabaseSync, token: string, op: string, id: s
         check(Array.isArray(actions), '授权上下文不全')
         const granted = actions.includes(action)
         const principal = { type: 'Principal', id: subject.id }
-        const answer = isAuthorized({ principal, action: {type:'Action', id:action}, resource: {type:'Job', id},
+        check(cedar, 'Cedar 引擎不可用')
+        const answer = cedar.isAuthorized({ principal, action: {type:'Action', id:action}, resource: {type:'Job', id},
           policies: {staticPolicies:p.policies}, entities: [], context: {
             granted, kind:subject.kind, scope,source,task, domain:subject.scope,ledger:subject.source,assignment:subject.task,
-            creator: { __entity: {type:'Principal',id:creator ?? subject.id} }, approved: action === publish && !!creator,
+            creator: { __entity: {type:'Principal',id:creator ?? subject.id} }, approved: !!approvalId,
           } })
         const label = `${p.policy_version}:${subject.id}:${action}`
         check(answer.type === 'success', `${label} Cedar 策略或引擎错误`)
@@ -116,7 +117,7 @@ export function authorized<T>(db: DatabaseSync, token: string, op: string, id: s
         check(decision === 'allow' && granted && scope === subject.scope && source === subject.source && task === subject.task,
           `${label} Cedar 拒绝`)
         if (action === approve) check(subject.kind === 'reviewer' && creator && creator !== subject.id, '禁止自批')
-        if (action === publish) check(actor.kind === 'publisher' && creator, '仅发布服务可提交已批准批次')
+        if (action === publish) check(actor.kind === 'publisher' && approvalId, '仅发布服务可提交已批准批次')
       }
       const result = run({ realm:{scope,source,task}, actor, job, require, policyVersion:p.policy_version, decisions })
       check(decisions.length && !(result instanceof Promise), '未执行同步授权')
